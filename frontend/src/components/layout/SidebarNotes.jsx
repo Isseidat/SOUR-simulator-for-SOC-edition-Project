@@ -8,7 +8,7 @@ import {
   CheckSquare,
 } from "lucide-react";
 
-export default function SidebarNotes() {
+export default function SidebarNotes({ isCollapsed = false, onExpandSidebar }) {
   // Mặc định hiển thị note list mở rộng theo toàn bộ chiều dọc
   const [isOpen, setIsOpen] = useState(true);
   const [notes, setNotes] = useState(() => {
@@ -66,40 +66,72 @@ export default function SidebarNotes() {
 
   const pendingCount = notes.filter((n) => !n.completed).length;
 
+  const handleHeaderClick = () => {
+    if (isCollapsed) {
+      onExpandSidebar?.();
+      setIsOpen(true);
+      return;
+    }
+    setIsOpen((prev) => !prev);
+  };
+
   return (
     <div
-      className={`w-full rounded-xl border border-slate-300 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/60 transition-all duration-300 overflow-hidden shadow-sm flex flex-col ${
-        isOpen ? "h-full" : ""
-      }`}
+      className={`group relative w-full rounded-xl border border-slate-300 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/60 transition-all duration-300 shadow-sm flex flex-col ${
+        isCollapsed ? "overflow-visible" : "overflow-hidden"
+      } ${isOpen && !isCollapsed ? "h-full" : ""}`}
     >
       {/* HEADER: DẤU MŨI TÊN (ẤN VÀO ĐÓNG / MỞ) */}
       <button
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="w-full px-3 py-2.5 flex items-center justify-between hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors cursor-pointer select-none text-left shrink-0 border-b border-slate-200/60 dark:border-slate-800/60"
+        onClick={handleHeaderClick}
+        className={`w-full px-2.5 py-2.5 flex items-center justify-between hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors cursor-pointer select-none text-left shrink-0 rounded-xl ${
+          isOpen && !isCollapsed
+            ? "rounded-b-none border-b border-slate-200/60 dark:border-slate-800/60"
+            : ""
+        }`}
       >
-        <div className="flex items-center gap-2">
-          <div className="w-5 h-5 rounded-md bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center">
+        <div className="flex items-center min-w-0">
+          <div className="relative w-5 h-5 rounded-md bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
             <CheckSquare size={13} />
+            {isCollapsed && pendingCount > 0 && (
+              <span className="absolute -top-1.5 -right-2 min-w-3.5 h-3.5 px-1 rounded-full bg-amber-500 text-white text-[9px] font-extrabold flex items-center justify-center leading-none">
+                {pendingCount}
+              </span>
+            )}
           </div>
-          <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200">
+          <span
+            className={`text-[11px] font-bold text-slate-800 dark:text-slate-200 whitespace-nowrap overflow-hidden transition-all duration-300 ${
+              isCollapsed ? "w-0 opacity-0 ml-0" : "opacity-100 ml-2"
+            }`}
+          >
             Ghi Chú Nhanh
           </span>
-          {pendingCount > 0 && (
-            <span className="px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+          {pendingCount > 0 && !isCollapsed && (
+            <span className="ml-2 px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20 shrink-0">
               {pendingCount}
             </span>
           )}
         </div>
 
         {/* Icon mũi tên đảo chiều */}
-        <div className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-transform duration-200">
+        <div
+          className={`text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-all duration-200 overflow-hidden shrink-0 ${
+            isCollapsed ? "w-0 opacity-0" : "opacity-100"
+          }`}
+        >
           {isOpen ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
         </div>
       </button>
 
+      {isCollapsed && (
+        <span className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 -translate-y-1/2 -translate-x-1 opacity-0 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150 z-50 px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-800 text-slate-50 text-[11px] font-semibold whitespace-nowrap shadow-lg border border-slate-700/60">
+          Ghi Chú Nhanh{pendingCount > 0 ? ` (${pendingCount})` : ""}
+        </span>
+      )}
+
       {/* DANH SÁCH NOTE (KÉO DÀI CHIỀU DỌC THEO KHUNG CONTAINER) */}
-      {isOpen && (
+      {isOpen && !isCollapsed && (
         <div className="flex-1 flex flex-col min-h-0 px-3 pb-3 pt-2">
           {/* Danh sách cuộn nhẹ nhàng chiếm trọn không gian trống */}
           <div className="flex-1 overflow-y-auto custom-scrollbar space-y-1.5 pr-1 min-h-0">

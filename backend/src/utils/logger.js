@@ -38,7 +38,7 @@ const createFallbackLogger = () => ({
 });
 
 // Bảng mã level mặc định của Pino (Dozzle tự nhận diện JSON và tô màu theo level):
-// 10 = trace | 20 = debug | 30 = info | 40 = warn | 50 = error | 60 = fatal
+// 10 = trace | 20 = debug | 30 = info | 40 = warn | 50 = error | 60 = fatal 
 let loggerInstance;
 try {
   loggerInstance = pino({
@@ -47,7 +47,28 @@ try {
       service: 'soar-backend',
       env: config.app.env,
     },
+
     timestamp: formatVnTimestamp,
+
+    transport: {
+      targets: [
+        {
+          target: 'pino/file',
+          options: { destination: 1},
+        },
+        {
+          target: 'pino-roll',
+          options: {
+            file: './logs/app',
+            frequency: 'daily',
+            size: '50m',
+            mkdir: true,
+            limit: { count: 30 },
+          },
+        },
+      ],
+    },
+
     hooks: {
       // Tự động bắn cảnh báo Telegram khi phát sinh lỗi thật (50 = error, 60 = fatal)
       logMethod(inputArgs, method, level) {
@@ -63,6 +84,7 @@ try {
         return method.apply(this, inputArgs);
       },
     },
+
     redact: {
       paths: [
         'req.headers.authorization',
